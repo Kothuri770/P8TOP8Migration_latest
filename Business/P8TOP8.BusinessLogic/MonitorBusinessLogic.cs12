@@ -1,0 +1,1464 @@
+﻿namespace ISTOP8.BusinessLogic
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Text;
+    using System.Data;
+    using ISTOP8.DataAccess;
+    using ISTOP8.BusinessObjects;
+    using System.Collections;
+    using ISTOP8.Logger;
+    using FileNet.Api.Collection;
+    using FileNet.Api.Core;
+    using FileNet.Api.Constants;
+    using System.IO;
+    using Microsoft.Win32;
+    using FileNet.Api.Query;
+    using FileNet.Api.Property;
+    using FileNet.Api.Admin;
+    using FileNet.Api.Util;
+    using System.Configuration;
+    using System.Security.Cryptography;
+    using System.Linq;
+using System.Drawing;
+
+    using System.Windows.Forms;
+    using System.Drawing.Imaging;
+    public class MonitorBusinessLogic
+    {
+        #region
+        MonitorDataAccess objMonitorDataAccess = new MonitorDataAccess();
+        MonitorBusinessObjects objMonitorBusinessObjects = new MonitorBusinessObjects();
+        XMLControler objXMLControler = new XMLControler();
+        PasswordHashing objPasswordHashing = new PasswordHashing();
+        IDMDesktopClass objIDMDesktopClass = new IDMDesktopClass();
+        FileNetController objFileNetController = new FileNetController();
+        public string newGUID = "";
+        static DataRow row;
+        private static object lockExport = new object();
+        #endregion
+        /// <summary>
+        /// Getting IS Document class
+        /// </summary>
+        /// <param name="classQuey"></param>
+        /// <param name="oracleCS"></param>
+        /// <returns></returns>
+        /// 
+
+      
+        public DataTable GetISDocClassNames(string classQuey, string oracleCS)
+        {
+
+            return objMonitorDataAccess.GetRecordSet(classQuey, oracleCS, false);
+
+        }
+        /// <summary>
+        /// Getting Repository Details
+        /// </summary>
+        /// <param name="xmlName"></param>
+        /// <param name="rootNodeName"></param>
+        /// <param name="sourceSystem"></param>
+        /// <returns></returns>
+        public Hashtable getReposiotryConfigDetails(string xmlName, string rootNodeName, string sourceSystem)
+        {
+            return objXMLControler.getReposiotryConfigDetails(xmlName, rootNodeName, sourceSystem);
+        }
+
+
+        public Hashtable getReposiotryConfigDetailsIS(string xmlName, string rootNodeName, string sourceSystem)
+        {
+            return objXMLControler.getReposiotryConfigDetailsIS(xmlName, rootNodeName, sourceSystem);
+        }
+        /// <summary>
+        /// Decrypting String
+        /// </summary>
+        /// <param name="sData"></param>
+        /// <returns></returns>
+        public string DecryptString(string sData)
+        {
+            return objPasswordHashing.DecryptString(sData);
+
+        }
+        /// <summary>
+        /// Getting IS Records
+        /// </summary>
+        /// <param name="objMonitorBusinessObjects"></param>
+        /// <returns></returns>
+        public DataTable GetISRecords(MonitorBusinessObjects objMonitorBusinessObjects)
+        {
+            try
+            {
+                return objMonitorDataAccess.GetISRecords(objMonitorBusinessObjects);
+            }
+            catch (Exception ex)
+            {
+
+                LogInfo.RegisterLogInfo("Error :" + ex.Message, "GetISRecords", "MonitorDataAccess", 1);
+                return null;
+            }
+        }
+        /// <summary>
+        /// Extraction Of IS Images
+        /// </summary>
+        /// <param name="drExtraction"></param>
+        /// <returns></returns>
+        public bool ExtractISImages(DataRow drExtraction)
+        {
+            return objIDMDesktopClass.SaveDoc(drExtraction);
+        }
+        /// <summary>
+        /// Updating Status
+        /// </summary>
+        /// <param name="sqlServerCS"></param>
+        /// <param name="methodType"></param>
+        /// <param name="docNo"></param>
+        /// <param name="ErrorInfo"></param>
+        public void UpdateStatus(string sqlServerCS, string methodType, string docNo, string ErrorInfo,string GUID,string checksumbefore, string checksumafter)
+        {
+            objMonitorDataAccess.UpdateStatus(sqlServerCS, methodType, docNo, ErrorInfo, GUID, checksumbefore, checksumafter);
+        }
+        public void UpdateStatusGUID(string sqlServerCS, string methodType, string docNo, string ErrorInfo,string GUID)
+        {
+            objMonitorDataAccess.UpdateStatusGUID(sqlServerCS, methodType, docNo, ErrorInfo,GUID);
+        }
+
+        /// <summary>
+        /// Get From Date
+        /// </summary>
+        /// <param name="sqlServerCS"></param>
+        /// <param name="fromDate"></param>
+        /// <param name="dateDiff"></param>
+        /// <returns></returns>
+        public string GetFromDate(string sqlServerCS, string fromDate, string dateDiff)
+        {
+            return objMonitorDataAccess.GetFromDate(sqlServerCS, fromDate, dateDiff);
+        }
+        /// <summary>
+        /// Get To Date
+        /// </summary>
+        /// <param name="sqlServerCS"></param>
+        /// <param name="toDate"></param>
+        /// <param name="dateDiff"></param>
+        /// <returns></returns>
+        public string GetToDate(string sqlServerCS, string toDate, string dateDiff)
+        {
+            return objMonitorDataAccess.GetToDate(sqlServerCS, toDate, dateDiff);
+        }
+        /// <summary>
+        /// Uploading Images
+        /// </summary>
+        /// <param name="dRow"></param>
+        /// <param name="objMonitorBusinessObjects"></param>
+        /// <returns></returns>
+//        public bool UploadImageToFn(DataRow dRow, MonitorBusinessObjects objMonitorBusinessObjects)
+//        {
+
+//            try
+//            {
+
+//                // string fileName = Path.GetFullPath(Path.Combine(objMonitorBusinessObjects.ExtractPath, Convert.ToString(dRow["F_DOCNUMBER"])));
+//                //fileName = fileName + Path.GetExtension(fileName);
+//                string fileName = "";
+
+//                string[] files = Directory.GetFiles(objMonitorBusinessObjects.ExtractPath);
+
+//                foreach (var file in files)
+//                {
+//                    if (Path.GetFileNameWithoutExtension(file) == (Convert.ToString(dRow["F_DOCNUMBER"])))
+//                    {
+//                        fileName = file;
+//                    }
+//                }
+
+
+
+
+//                try
+//                {
+//                    bool UploadImageToFn = false;
+//                    //creating object to IContentElementList
+//                    IContentElementList docContents;
+//                    //Creating CreateList for DocContents
+//                    docContents = Factory.ContentElement.CreateList();
+//                    //creating IContentTransfer Object
+//                    IContentTransfer doc1;
+//                    //Crating instance to ContentTransefer Object
+//                    doc1 = Factory.ContentTransfer.CreateInstance();
+//                    //reading input file Using Stream Reader
+//                    StreamReader DocFile = new StreamReader(fileName);
+//                    doc1.SetCaptureSource(DocFile.BaseStream);
+//                    DocFile.Close();
+//                    //assigning MimeType
+//                    string mimeType = FindFileType(fileName);
+//                    doc1.ContentType = mimeType;
+//                    doc1.RetrievalName = Path.GetFileNameWithoutExtension(fileName);
+//                    docContents.Add(doc1);
+//                    //creating Document Object
+//                    UploadImageToFn = CreateDocument(fileName, FileNetController.ISTOP8objCEOS, Convert.ToString(objMonitorBusinessObjects.dtDocumentClass.Rows[0]["DocumentClass"]), objMonitorBusinessObjects.dtProperties, Convert.ToString(dRow["DOC_UNI_ID"]), dRow);
+//                    IRepositoryRowSet rrs = FetchResultRowSet("*", Convert.ToString(objMonitorBusinessObjects.dtDocumentClass.Rows[0]["DocumentClass"]), "BBID='" + Convert.ToString(dRow["DOC_UNI_ID"]) + "'", FileNetController.ISTOP8objCEOS, 0);
+
+//                    DataTable tableId = new DataTable();
+//                    IEnumerator ie = rrs.GetEnumerator();
+//                    tableId = GetRowPropertiesNameandValues(ie);
+
+                  
+//                    for (int i = 0; i < tableId.Rows.Count; i++)
+//                    {
+//                        DataTable dtAnnotationInfo = new DataTable();
+//                        // Check Document Exist
+
+//                        dtAnnotationInfo = objMonitorDataAccess.GetRecordSet(objMonitorBusinessObjects.AnnotationsQuery + "'" + Convert.ToString(tableId.Rows[i][1]) + "'", objMonitorBusinessObjects.ORACLETEMP, false);
+
+
+//                        if (dtAnnotationInfo.Rows.Count > 0)
+//                        {
+
+//                            List<string> lst = new List<string>();
+//                            for (int annoCnt = 0; annoCnt < dtAnnotationInfo.Rows.Count; annoCnt++)
+//                            {
+//                                StringBuilder sbAnno = new StringBuilder();
+//                                switch (Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_CLASSNAME"]))
+//                                {
+//                                    case "Highlight":
+
+//                                        lst.Add(@"<FnAnno>	<PropDesc F_ANNOTATEDID='##' F_CLASSID='{5CF11941-018F-11D0-A87A-00A0246922A5}' F_ID='##' 
+//                                   F_CREATOR='SysAdmin' F_BRUSHCOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BRUSHCOLOR"]) +
+//                                       "' F_CLASSNAME='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_CLASSNAME"]) +
+
+//                                       "' F_ENTRYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ENTRYDATE"]) +
+
+//                                      //  "' F_ENTRYDATE=TO_DATE('" + DateTime.Now.ToString("dd MMM yyyy").Replace(" ", "-") +
+
+//                                       "' F_HEIGHT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HEIGHT"]) +
+//                                       "'  F_LEFT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LEFT"]) +
+
+//                                       "' F_MODIFYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MODIFYDATE"]) +
+
+//                                       //"' F_MODIFYDATE=TO_DATE('" + DateTime.Now.ToString("dd MMM yyyy").Replace(" ", "-") +
+
+
+
+//                                       "' F_MULTIPAGETIFFPAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MULTIPAGETIFFPAGENUMBER"]) +
+//                                       "' F_ORDINAL='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ORDINAL"]) +
+//                                       "' F_PAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_PAGENUMBER"]) +
+//                                       "' F_TOP='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TOP"]) +
+//                                       "' F_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_WIDTH"]) +
+//                                       "'>		<F_CUSTOM_BYTES/>		<F_POINTS/>		<F_TEXT Encoding='unicode'></F_TEXT>	</PropDesc></FnAnno>");
+
+//                                        break;
+
+//                                    case "Text":
+//                                        if (dtAnnotationInfo.Rows[annoCnt]["F_BACKCOLOR"]==null)
+//                                        {
+//                                        lst.Add(@"<FnAnno> <PropDesc F_ANNOTATEDID='##' F_CLASSID='{5CF11941-018F-11D0-A87A-00A0246922A5}' F_ID='##' F_CREATOR='SysAdmin' F_BACKCOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BACKCOLOR"]) + "' F_BORDER_BACKMODE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_BACKMODE"]) + "' F_BORDER_COLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_COLOR"]) + "' F_BORDER_STYLE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_STYLE"]) + "' F_BORDER_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_WIDTH"]) + "' F_CLASSNAME='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_CLASSNAME"]) + "' F_ENTRYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ENTRYDATE"]) + "' F_FONT_BOLD='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_BOLD"]) + "' F_FONT_ITALIC='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_ITALIC"]) + "' F_FONT_NAME='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_NAME"]) + "' F_FONT_SIZE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_SIZE"]) + "' F_FONT_STRIKETHROUGH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_STRIKETHROUGH"]) + "' F_FONT_UNDERLINE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_UNDERLINE"]) + "' F_FORECOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FORECOLOR"]) + "' F_HASBORDER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HASBORDER"]) + "' F_HEIGHT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HEIGHT"]) + "' F_LEFT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LEFT"]) + "' F_MODIFYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MODIFYDATE"]) + "' F_MULTIPAGETIFFPAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MULTIPAGETIFFPAGENUMBER"]) + "' F_ORDINAL='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ORDINAL"]) + "' F_PAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_PAGENUMBER"]) + "' F_ROTATION='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ROTATION"]) + "' F_TEXT_BACKMODE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TEXT_BACKMODE"]) + "' F_TOP='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TOP"]) + "' F_WIDTH='" + Convert.ToString(Convert.ToDecimal(dtAnnotationInfo.Rows[annoCnt]["F_WIDTH"])+0.5M) + "' F_CUSTOM_BYTES='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_CUSTOM_BYTES"]) + "' F_POINTS='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_POINTS"]) + "'><F_TEXT Encoding='unicode'>" + ConvertStringToHex(Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TEXT"])) + "</F_TEXT></PropDesc></FnAnno>");
+//                                        }
+//                                        else
+//                                        {
+//                                             lst.Add(@"<FnAnno> <PropDesc F_ANNOTATEDID='##' F_CLASSID='{5CF11941-018F-11D0-A87A-00A0246922A5}' F_ID='##' F_CREATOR='SysAdmin' F_BACKCOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BACKCOLOR"]) + "' F_BORDER_BACKMODE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_BACKMODE"]) + "' F_BORDER_COLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_COLOR"]) + "' F_BORDER_STYLE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_STYLE"]) + "' F_BORDER_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_WIDTH"]) + "' F_CLASSNAME='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_CLASSNAME"]) + "' F_ENTRYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ENTRYDATE"]) + "' F_FONT_BOLD='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_BOLD"]) + "' F_FONT_ITALIC='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_ITALIC"]) + "' F_FONT_NAME='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_NAME"]) + "' F_FONT_SIZE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_SIZE"]) + "' F_FONT_STRIKETHROUGH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_STRIKETHROUGH"]) + "' F_FONT_UNDERLINE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_UNDERLINE"]) + "' F_FORECOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FORECOLOR"]) + "' F_HASBORDER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HASBORDER"]) + "' F_HEIGHT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HEIGHT"]) + "' F_LEFT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LEFT"]) + "' F_MODIFYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MODIFYDATE"]) + "' F_MULTIPAGETIFFPAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MULTIPAGETIFFPAGENUMBER"]) + "' F_ORDINAL='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ORDINAL"]) + "' F_PAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_PAGENUMBER"]) + "' F_ROTATION='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ROTATION"]) + "' F_TEXT_BACKMODE='" + Convert.ToString(2) + "' F_TOP='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TOP"]) + "' F_WIDTH='" + Convert.ToString(Convert.ToDecimal(dtAnnotationInfo.Rows[annoCnt]["F_WIDTH"])+0.5M) + "' F_CUSTOM_BYTES='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_CUSTOM_BYTES"]) + "' F_POINTS='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_POINTS"]) + "'><F_TEXT Encoding='unicode'>" + ConvertStringToHex(Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TEXT"])) + "</F_TEXT></PropDesc></FnAnno>");
+//                                        }
+//                                        break;
+
+//                                    case "Pen":
+//                                        lst.Add(@"<FnAnno><PropDesc  F_ANNOTATEDID='##' F_CLASSID='{5CF11941-018F-11D0-A87A-00A0246922A5}' F_ID='##' F_CREATOR='SysAdmin' F_CLASSNAME='Pen' F_ENTRYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ENTRYDATE"]) + "' F_HEIGHT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HEIGHT"]) + "' F_LEFT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LEFT"]) + "' F_LINE_BACKMODE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_BACKMODE"]) + "' F_LINE_COLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_COLOR"]) + "' F_LINE_STYLE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_STYLE"]) + "' F_LINE_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_WIDTH"]) + "'  F_MULTIPAGETIFFPAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MULTIPAGETIFFPAGENUMBER"]) + "' F_PAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_PAGENUMBER"]) + "' F_TOP='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TOP"]) + "' F_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_WIDTH"]) + "'><F_CUSTOM_BYTES/><F_POINTS>'" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_POINTS"]) + "'</F_POINTS><F_TEXT/></PropDesc><docaccesslevel>full</docaccesslevel></FnAnno>");
+
+
+//                                        break;
+
+//                                    case "Arrow":
+//                                        lst.Add(@"<FnAnno> <PropDesc  F_ANNOTATEDID='##' F_CLASSID='{5CF11941-018F-11D0-A87A-00A0246922A5}' F_ID='##' F_CREATOR='SysAdmin' F_CLASSNAME='Arrow' F_ENTRYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ENTRYDATE"]) + "' F_ARROWHEAD_SIZE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ARROWHEAD_SIZE"]) + "' F_HEIGHT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HEIGHT"]) + "' F_LEFT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LEFT"]) + "' F_LINE_BACKMODE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_BACKMODE"]) + "' F_LINE_COLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_COLOR"]) + "' F_LINE_END_X='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_END_X"]) + "' F_LINE_END_Y='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_END_Y"]) + "' F_LINE_START_X='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_START_X"]) + "' F_LINE_START_Y='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_START_Y"]) + "' F_LINE_STYLE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_STYLE"]) + "' F_LINE_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_WIDTH"]) + "' F_MODIFYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MODIFYDATE"]) + "' F_MULTIPAGETIFFPAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MULTIPAGETIFFPAGENUMBER"]) + "' F_PAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_PAGENUMBER"]) + "' F_TOP='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TOP"]) + "' F_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_WIDTH"]) + "'><F_CUSTOM_BYTES/><F_POINTS/>	<F_TEXT/></PropDesc></FnAnno>");
+
+//                                        break;
+
+//                                    case "StickyNote":
+//                                        lst.Add(@"<FnAnno>	<PropDesc F_ANNOTATEDID='##' F_CLASSID='{5CF11941-018F-11D0-A87A-00A0246922A5}' F_ID='##' F_CREATOR='SysAdmin' F_CLASSNAME='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_CLASSNAME"]) + "' F_ENTRYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ENTRYDATE"]) + "' F_FORECOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FORECOLOR"]) + "' F_HEIGHT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HEIGHT"]) + "' F_LEFT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LEFT"]) + "' F_TOP='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TOP"]) + "'  F_MODIFYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MODIFYDATE"]) + "' F_MULTIPAGETIFFPAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MULTIPAGETIFFPAGENUMBER"]) + "' F_PAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_PAGENUMBER"]) + "' >		<F_CUSTOM_BYTES/>		<F_POINTS/>		<F_TEXT Encoding='unicode'>" + ConvertStringToHex(Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TEXT"])) + "</F_TEXT>	</PropDesc></FnAnno>");
+//                                        break;
+
+//                                    case "Stamp":
+//                                        //Check with rotation
+//                                        lst.Add(@"<FnAnno>	<PropDesc F_ANNOTATEDID='##' F_CLASSID='{5CF11941-018F-11D0-A87A-00A0246922A5}' F_ID='##' F_CREATOR='SysAdmin' F_BACKCOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BACKCOLOR"]) + "' F_BORDER_BACKMODE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_BACKMODE"]) + "' F_BORDER_COLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_COLOR"]) + "' F_BORDER_STYLE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_STYLE"]) + "' F_BORDER_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_WIDTH"]) + "'  F_CLASSNAME='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_CLASSNAME"]) + "'  F_ENTRYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ENTRYDATE"]) + "' F_FONT_BOLD='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_BOLD"]) + "' F_FONT_ITALIC='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_ITALIC"]) + "' F_FONT_NAME='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_NAME"]) + "' F_FONT_SIZE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_SIZE"]) + "' F_FONT_STRIKETHROUGH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_STRIKETHROUGH"]) + "' F_FONT_UNDERLINE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_UNDERLINE"]) + "' F_FORECOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FORECOLOR"]) + "' F_HASBORDER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HASBORDER"]) + "' F_HEIGHT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HEIGHT"]) + "' F_LEFT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LEFT"]) + "' F_MODIFYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MODIFYDATE"]) + "' F_MULTIPAGETIFFPAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MULTIPAGETIFFPAGENUMBER"]) + "' F_ORDINAL='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ORDINAL"]) + "' F_PAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_PAGENUMBER"]) + "' F_ROTATION='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ROTATION"]) + "'  F_TEXT_BACKMODE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TEXT_BACKMODE"]) + "' F_TOP='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TOP"]) + "' F_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_WIDTH"]) + "'>		<F_CUSTOM_BYTES/>		<F_POINTS/>		<F_TEXT Encoding='unicode'>" + ConvertStringToHex(Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TEXT"])) + "</F_TEXT>	</PropDesc></FnAnno>");
+//                                        break;
+
+//                                    default:
+//                                        break;
+//                                }
+
+//                                sbAnno.Clear();
+//                                sbAnno = null;
+//                            }
+
+//                            PropertyFilter pf = new PropertyFilter();
+//                            pf.AddIncludeProperty(new FilterElement(null, null, null, PropertyNames.CONTENT_ELEMENTS, null));
+//                            for (int cnt = 0; cnt < lst.Count; cnt++)
+//                            {
+//                                // Fetch Document object.
+//                                IDocument doc = Factory.Document.FetchInstance(FileNetController.ISTOP8objCEOS, Convert.ToString(tableId.Rows[i][0]), pf);
+
+//                                // Get element sequence number of 1st content element of the document.
+//                                IContentElementList docContentList = doc.ContentElements;
+//                                int elementSequenceNumber = (int)((IContentElement)docContentList[0]).ElementSequenceNumber;
+
+//                                // Create the annotation.
+//                                IAnnotation annObject = Factory.Annotation.CreateInstance(FileNetController.ISTOP8objCEOS, "Annotation");
+
+//                                // Set the Document object to which the annotation applies on the annotation.
+//                                annObject.AnnotatedObject = doc;
+
+//                                // Specify the document's ContentElement to which the annotation applies.
+//                                // The ContentElement is identified by its element sequence number.
+//                                annObject.AnnotatedContentElement = elementSequenceNumber;
+
+//                                // Set annotation's DescriptiveText property.
+//                                annObject.DescriptiveText = "Annotation applied to the document's " + elementSequenceNumber + " content element.";
+//                                annObject.MimeType = GetMimeType("annotations.xml");
+//                                annObject.Save(RefreshMode.REFRESH);
+//                                FileNet.Api.Util.Id anId = new FileNet.Api.Util.Id(annObject.Id.ToString());
+
+//                                byte[] data = Encoding.ASCII.GetBytes(lst[cnt].Replace("##", Convert.ToString(anId)));
+//                                MemoryStream stm = new MemoryStream(data, 0, data.Length);
+//                                // Create ContentTransfer and ContentElementList objects for the annotation.
+//                                IContentTransfer ctObject = Factory.ContentTransfer.CreateInstance();
+//                                IContentElementList annContentList = Factory.ContentTransfer.CreateList();
+//                                ctObject.SetCaptureSource(stm);
+
+//                                // Add ContentTransfer object to list and set the list on the annotation.
+//                                annContentList.Add(ctObject);
+
+//                                annObject.ContentElements = annContentList;
+//                                annObject.MimeType = GetMimeType("annotations.xml");
+//                                annObject.Save(RefreshMode.REFRESH);
+
+//                            }
+//                            UploadImageToFn = true;
+//                            //DocFile.Close();
+
+//                        }
+//                    }
+//                    return UploadImageToFn;
+//                }
+//                catch (Exception ex)
+//                {
+//                    MonitorBusinessObjects.ErrorInfo = ex.Message;
+//                    LogInfo.RegisterLogInfo("Error Commiting the Document FileName :" + ex.Message, "UploadImagetoFn", "MonitorBusinessLogic", 1);
+//                    return false;
+//                }
+//            }
+//            catch (Exception ex)
+//            {
+//                MonitorBusinessObjects.ErrorInfo = ex.Message;
+//                LogInfo.RegisterLogInfo("Error :" + ex.Message, "UploadImagetoFn", "MonitorBusinessLogic", 1);
+
+//                return false;
+//            }
+
+//        }
+
+       
+
+     
+
+        public DataTable GetID(string doclassname ,int docid)
+
+        {
+            try
+            {
+                IRepositoryRowSet rrs = FetchResultRowSet("*", doclassname, "F_DOCNUMBER=" + docid + "", FileNetController.OLDISTOP8objCEOS, 0);
+                DataTable tableId = new DataTable();
+
+                IEnumerator ie = rrs.GetEnumerator();
+                tableId = GetRowPropertiesNameandValues(ie);
+
+                return tableId;
+            }
+            catch (Exception ex)
+            {
+                LogInfo.RegisterLogInfo(ex.ToString(), "GetID","MonitorBusinesslogic",1);
+                return null;
+              
+            }
+           
+        }
+
+        public DataTable GetnewGUID(string doclassname, int docid)
+
+        {
+            try
+            {
+                IRepositoryRowSet rrs = FetchResultRowSet("*", doclassname, "F_DOCNUMBER=" + docid + "", FileNetController.ISTOP8objCEOS, 0);
+                DataTable tableId = new DataTable();
+
+                IEnumerator ie = rrs.GetEnumerator();
+                tableId = GetRowPropertiesNameandValues(ie);
+
+                return tableId;
+            }
+            catch (Exception ex)
+            {
+                LogInfo.RegisterLogInfo(ex.ToString(), "GetID", "MonitorBusinesslogic", 1);
+                return null;
+
+            }
+        
+        }
+
+     
+
+
+        //public void CalculateChecksum(string fileName, int docid )
+
+        //{
+        // using (var md5 = MD5.Create())
+        //                        {
+        //                            using (var stream = File.OpenRead(fileName))
+        //                            {
+        //                                string checksumbefore = BitConverter.ToString(md5.ComputeHash(stream)).Replace("-", string.Empty);
+
+        //                            //    objMonitorDataAccess.UPdateChecksumbefore(objMonitorBusinessObjects.ORACLETEMP, checksumbefore,Convert.ToString( docid));
+        //                            }
+        //                        }
+        
+        
+        
+        //}
+        public bool UploadImageToFn(DataRow dRow, MonitorBusinessObjects objMonitorBusinessObjects)
+        {
+            lock (lockExport)
+            {
+                if (fnLogon(objMonitorBusinessObjects.MtomUrl, objMonitorBusinessObjects.FemUserName, objMonitorBusinessObjects.FemPassword, objMonitorBusinessObjects.ObjectStore) == true)
+                {
+                    bool UploadImageToFn = false;
+
+                    try
+                    {
+
+                        // string fileName = Path.GetFullPath(Path.Combine(objMonitorBusinessObjects.ExtractPath, Convert.ToString(dRow["F_DOCNUMBER"])));
+                        //fileName = fileName + Path.GetExtension(fileName);
+                        string fileName = "";
+
+                        //   string[] files = Directory.GetFiles(objMonitorBusinessObjects.ExtractPath);
+                        int ContentPagecount = 0;
+                        try
+                        {
+                            ContentPagecount = Convert.ToInt32(dRow["F_PAGES"]);
+                        }
+                        catch
+                        {
+                            ContentPagecount = 0;
+
+                        }
+
+                        // int ContentPagecount = Convert.ToInt32(dRow["F_PAGES"]);
+                        List<string> allfilespaths = new List<string>();
+                        if (ContentPagecount > 0)
+                        {
+                            for (int i = 1; i <= ContentPagecount; i++)
+                            {
+
+                                fileName = Convert.ToString(dRow["F_DOCNUMBER"]) + "_" + i + ".tif";
+
+
+                                try
+                                {
+                                    using (var md5 = MD5.Create())
+                                    {
+                                        using (var stream = File.OpenRead(objMonitorBusinessObjects.ExtractPath + "\\" + fileName))
+                                        {
+                                            MonitorBusinessObjects.Checksubefore = BitConverter.ToString(md5.ComputeHash(stream)).Replace("-", string.Empty);
+
+                                            objMonitorDataAccess.UPdateChecksumbefore(objMonitorBusinessObjects.ORACLETEMP, MonitorBusinessObjects.Checksubefore, dRow["F_DOCNUMBER"].ToString(), Path.GetFileName(fileName));
+                                            LogInfo.RegisterLogInfo("Updated Checksum before for DOCID :" + Convert.ToString(dRow["F_DOCNUMBER"]), "UploadImagetoFn", "MonitorBusinessLogic", 1);
+                                            //checksumbefore = null;
+
+                                        }
+                                    }
+                                }
+                                catch (Exception ex)
+                                {
+
+                                    LogInfo.RegisterLogInfo("Checksum before error:" + ex.Message.ToString() + " " + Convert.ToString(dRow["F_DOCNUMBER"]), "UploadImagetoFn", "MonitorBusinessLogic", 1);
+
+                                }
+                                allfilespaths.Add(objMonitorBusinessObjects.ExtractPath + "\\" + fileName);
+
+                            }
+
+                            if (ContentPagecount != allfilespaths.Count())
+                            {
+                               
+                            }
+
+                        }
+                        else
+                        {
+
+
+
+                            string[] files = Directory.GetFiles(objMonitorBusinessObjects.ExtractPath);
+
+                            foreach (var file in files)
+                            {
+                                if (Path.GetFileNameWithoutExtension(file) == (Convert.ToString(dRow["F_DOCNUMBER"])))
+                                {
+                                    fileName = file;
+                                }
+                            }
+
+                       
+                            // fileName = Convert.ToString(dRow["F_DOCNUMBER"]) + ".tif";
+                            try
+                            {
+                                using (var md5 = MD5.Create())
+                                {
+                                    using (var stream = File.OpenRead(  fileName))
+                                    {
+                                        MonitorBusinessObjects.Checksubefore = BitConverter.ToString(md5.ComputeHash(stream)).Replace("-", string.Empty);
+
+                                        objMonitorDataAccess.UPdateChecksumbefore(objMonitorBusinessObjects.ORACLETEMP, MonitorBusinessObjects.Checksubefore, dRow["F_DOCNUMBER"].ToString(), Path.GetFileName(fileName));
+                                        LogInfo.RegisterLogInfo("Updated Checksum before for DOCID :" + Convert.ToString(dRow["F_DOCNUMBER"]), "UploadImagetoFn", "MonitorBusinessLogic", 1);
+                                        //checksumbefore = null;
+
+                                    }
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+
+                                LogInfo.RegisterLogInfo("Checksum before error:" + ex.Message.ToString() + " " + Convert.ToString(dRow["F_DOCNUMBER"]), "UploadImagetoFn", "MonitorBusinessLogic", 1);
+
+                            }
+                            allfilespaths.Add( fileName);
+                     
+
+                        }
+
+
+
+
+
+
+
+
+
+
+                        try
+                        {
+
+
+
+
+                            UploadImageToFn = CreateDocument(allfilespaths, FileNetController.ISTOP8objCEOS, Convert.ToString(objMonitorBusinessObjects.dtDocumentClass.Rows[0]["DocumentClass"]), objMonitorBusinessObjects.dtProperties, Convert.ToString(dRow["DOC_UNI_ID"]), dRow, newGUID, objMonitorBusinessObjects);
+
+
+                            if (UploadImageToFn == true)
+                            {
+
+
+
+                                IDocument doc2 = Factory.Document.FetchInstance(FileNetController.ISTOP8objCEOS, objMonitorBusinessObjects.Docguid, null);
+
+                                if (doc2.ContentElements.Count > 0)
+                                {
+                                    IContentElementList elements = doc2.ContentElements;
+                                    for (int i = 0; i < doc2.ContentElements.Count; i++)
+                                    {
+                                        IContentTransfer element = (IContentTransfer)elements[i];
+                                        string filename = objMonitorBusinessObjects.CHECKSUMPATH + element.RetrievalName;
+                                        Stream stream = element.AccessContentStream();
+                                        double size = writeContent(stream, filename);
+                                        try
+                                        {
+                                            stream.Flush();
+                                            stream.Close();
+                                        }
+                                        catch
+                                        {
+                                            
+                                          
+                                        }
+                                     
+                                        if (size != element.ContentSize)
+                                            //    //  Console.Error.WriteLine("Invalid content size retrieved");
+                                            MessageBox.Show("Invalid content size retrieved");
+
+                                        try
+                                        {
+                                            using (var md5 = MD5.Create())
+                                            {
+                                                using (var stream1 = File.OpenRead(filename))
+                                                {
+
+                                                    MonitorBusinessObjects.Checksumafter = BitConverter.ToString(md5.ComputeHash(stream1)).Replace("-", string.Empty);
+
+                                                    stream1.Close();
+                                                    objMonitorDataAccess.UPdateChecksumAfter(objMonitorBusinessObjects.ORACLETEMP, MonitorBusinessObjects.Checksumafter, dRow["F_DOCNUMBER"].ToString(), Path.GetFileName(filename));
+                                                    LogInfo.RegisterLogInfo("Updated Checksum after for DOCID :" + Convert.ToString(dRow["F_DOCNUMBER"]), "UploadImagetoFn", "MonitorBusinessLogic", 1);
+                                                    //checksumbefore = null;
+                                                    try
+                                                    {
+                                                        File.Delete(objMonitorBusinessObjects.CHECKSUMPATH + element.RetrievalName + "");
+                                                    }
+                                                    catch 
+                                                    {
+                                                        
+                                                        
+                                                    }
+                                                  
+                                                }
+                                            }
+                                        }
+                                        catch (Exception ex)
+                                        {
+
+                                            LogInfo.RegisterLogInfo("Checksum before error:" + ex.Message.ToString() + " " + Convert.ToString(dRow["F_DOCNUMBER"]), "UploadImagetoFn", "MonitorBusinessLogic", 1);
+
+                                        }
+
+
+                                    }
+                                }
+                                else
+                                {
+                                    objFileNetController.WriteContentToFile(doc2, objMonitorBusinessObjects.CHECKSUMPATH);
+
+                                    try
+                                    {
+                                        using (var md5 = MD5.Create())
+                                        {
+                                            using (var stream = File.OpenRead(objMonitorBusinessObjects.CHECKSUMPATH + doc2.Id + ""))
+                                            {
+                                                string checksumafter = BitConverter.ToString(md5.ComputeHash(stream)).Replace("-", string.Empty);
+                                                stream.Close();
+
+                                                objMonitorDataAccess.UPdateChecksumAfter(objMonitorBusinessObjects.ORACLETEMP, MonitorBusinessObjects.Checksumafter, dRow["F_DOCNUMBER"].ToString(), Convert.ToString(dRow["F_DOCNUMBER"]));
+                                                File.Delete(objMonitorBusinessObjects.CHECKSUMPATH + doc2.Id + "");
+
+
+                                            }
+                                        }
+                                    }
+                                    catch (Exception ex)
+                                    {
+
+                                        MonitorBusinessObjects.ErrorInfo = ex.Message;
+
+                                    }
+
+
+                                }
+
+
+
+
+
+
+
+
+
+
+
+
+
+                            }
+
+
+
+
+                            DataTable dtAnnotationInfo = new DataTable();
+                            // Check Document Exist
+
+                            //  dtAnnotationInfo = objMonitorDataAccess.GetRecordSet(objMonitorBusinessObjects.AnnotationsQuery + "'" + Convert.ToString(tableId.Rows[i][1]) + "'", objMonitorBusinessObjects.oracleCS, false);
+                            PropertyFilter pf = new PropertyFilter();
+                            pf.AddIncludeProperty(new FilterElement(null, null, null, PropertyNames.CONTENT_ELEMENTS, null));
+                            IDocument doc = Factory.Document.FetchInstance(FileNetController.ISTOP8objCEOS, Convert.ToString(objMonitorBusinessObjects.Docguid), pf);
+
+                            // Get element sequence number of 1st content element of the document.
+                            IContentElementList docContentList = doc.ContentElements;
+
+
+                            int PEtotalcount = doc.ContentElements.Count;
+
+                            for (int k = 1; k <= PEtotalcount; k++)
+                            {
+
+                                dtAnnotationInfo = objMonitorDataAccess.GetRecordSet(objMonitorBusinessObjects.AnnotationsQuery + "'" + dRow["F_DOCNUMBER"].ToString() + "' and F_PAGENUMBER='" + k + "'", objMonitorBusinessObjects.ORACLETEMP, false);
+                                if (dtAnnotationInfo.Rows.Count > 0)
+                                {
+
+                                    List<string> lst = new List<string>();
+                                    for (int annoCnt = 0; annoCnt < dtAnnotationInfo.Rows.Count; annoCnt++)
+                                    {
+                                        StringBuilder sbAnno = new StringBuilder();
+                                        switch (Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_CLASSNAME"]))
+                                        {
+                                            case "Highlight":
+
+                                                lst.Add(@"<FnAnno>	<PropDesc F_ANNOTATEDID='##' F_CLASSID='{5CF11941-018F-11D0-A87A-00A0246922A5}' F_ID='##'  F_CREATOR='" + Convert.ToString((dtAnnotationInfo.Rows[annoCnt]["F_CREATOR"])) + "' F_BRUSHCOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BRUSHCOLOR"]) +
+                                               "' F_CLASSNAME='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_CLASSNAME"]) +
+
+                                               "' F_ENTRYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ENTRYDATE"]) +
+
+                                              //  "' F_ENTRYDATE=TO_DATE('" + DateTime.Now.ToString("dd MMM yyyy").Replace(" ", "-") +
+
+                                               "' F_HEIGHT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HEIGHT"]) +
+                                               "'  F_LEFT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LEFT"]) +
+
+                                               "' F_MODIFYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MODIFYDATE"]) +
+
+                                               //"' F_MODIFYDATE=TO_DATE('" + DateTime.Now.ToString("dd MMM yyyy").Replace(" ", "-") +
+
+
+
+                                               "' F_MULTIPAGETIFFPAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MULTIPAGETIFFPAGENUMBER"]) +
+                                               "' F_ORDINAL='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ORDINAL"]) +
+                                               "' F_PAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_PAGENUMBER"]) +
+                                               "' F_TOP='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TOP"]) +
+                                               "' F_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_WIDTH"]) +
+                                               "'>		<F_CUSTOM_BYTES/>		<F_POINTS/>		<F_TEXT Encoding='unicode'></F_TEXT>	</PropDesc></FnAnno>");
+
+                                                break;
+
+                                            // drow F_CLASS_ID F_Creator
+                                            case "Text":
+
+                                                lst.Add(@"<FnAnno> <PropDesc F_ANNOTATEDID='##' F_CLASSID='{5CF11941-018F-11D0-A87A-00A0246922A5}' F_ID='##' F_CREATOR='" + Convert.ToString((dtAnnotationInfo.Rows[annoCnt]["F_CREATOR"])) + "' F_BACKCOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BACKCOLOR"]) + "' F_BORDER_BACKMODE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_BACKMODE"]) + "' F_BORDER_COLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_COLOR"]) + "' F_BORDER_STYLE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_STYLE"]) + "' F_BORDER_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_WIDTH"]) + "' F_CLASSNAME='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_CLASSNAME"]) + "' F_ENTRYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ENTRYDATE"]) + "' F_FONT_BOLD='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_BOLD"]) + "' F_FONT_ITALIC='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_ITALIC"]) + "' F_FONT_NAME='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_NAME"]) + "' F_FONT_SIZE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_SIZE"]) + "' F_FONT_STRIKETHROUGH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_STRIKETHROUGH"]) + "' F_FONT_UNDERLINE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_UNDERLINE"]) + "' F_FORECOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FORECOLOR"]) + "' F_HASBORDER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HASBORDER"]) + "' F_HEIGHT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HEIGHT"]) + "' F_LEFT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LEFT"]) + "' F_MODIFYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MODIFYDATE"]) + "' F_MULTIPAGETIFFPAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MULTIPAGETIFFPAGENUMBER"]) + "' F_ORDINAL='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ORDINAL"]) + "' F_PAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_PAGENUMBER"]) + "' F_ROTATION='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ROTATION"]) + "' F_TEXT_BACKMODE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TEXT_BACKMODE"]) + "' F_TOP='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TOP"]) + "' F_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_WIDTH"]) + "' F_CUSTOM_BYTES='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_CUSTOM_BYTES"]) + "' F_POINTS='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_POINTS"]) + "'><F_TEXT Encoding='unicode'>" + ConvertStringToHex(Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TEXT"])) + "</F_TEXT></PropDesc></FnAnno>");
+
+                                                break;
+
+                                            case "Pen":
+                                                lst.Add(@"<FnAnno><PropDesc  F_ANNOTATEDID='##' F_CLASSID='{5CF11941-018F-11D0-A87A-00A0246922A5}' F_ID='##' F_CREATOR='" + Convert.ToString((dtAnnotationInfo.Rows[annoCnt]["F_CREATOR"])) + "' F_CLASSNAME='Pen' F_ENTRYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ENTRYDATE"]) + "' F_HEIGHT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HEIGHT"]) + "' F_LEFT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LEFT"]) + "' F_LINE_BACKMODE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_BACKMODE"]) + "' F_LINE_COLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_COLOR"]) + "' F_LINE_STYLE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_STYLE"]) + "' F_LINE_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_WIDTH"]) + "'  F_MULTIPAGETIFFPAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MULTIPAGETIFFPAGENUMBER"]) + "' F_PAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_PAGENUMBER"]) + "' F_TOP='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TOP"]) + "' F_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_WIDTH"]) + "'><F_CUSTOM_BYTES/><F_POINTS>'" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_POINTS"]) + "'</F_POINTS><F_TEXT/></PropDesc><docaccesslevel>full</docaccesslevel></FnAnno>");
+
+
+                                                break;
+
+                                            case "Arrow":
+                                                lst.Add(@"<FnAnno> <PropDesc  F_ANNOTATEDID='##' F_CLASSID='{5CF11941-018F-11D0-A87A-00A0246922A5}' F_ID='##' F_CREATOR='" + Convert.ToString((dtAnnotationInfo.Rows[annoCnt]["F_CREATOR"])) + "' F_CLASSNAME='Arrow' F_ENTRYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ENTRYDATE"]) + "' F_ARROWHEAD_SIZE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ARROWHEAD_SIZE"]) + "' F_HEIGHT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HEIGHT"]) + "' F_LEFT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LEFT"]) + "' F_LINE_BACKMODE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_BACKMODE"]) + "' F_LINE_COLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_COLOR"]) + "' F_LINE_END_X='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_END_X"]) + "' F_LINE_END_Y='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_END_Y"]) + "' F_LINE_START_X='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_START_X"]) + "' F_LINE_START_Y='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_START_Y"]) + "' F_LINE_STYLE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_STYLE"]) + "' F_LINE_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LINE_WIDTH"]) + "' F_MODIFYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MODIFYDATE"]) + "' F_MULTIPAGETIFFPAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MULTIPAGETIFFPAGENUMBER"]) + "' F_PAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_PAGENUMBER"]) + "' F_TOP='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TOP"]) + "' F_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_WIDTH"]) + "'><F_CUSTOM_BYTES/><F_POINTS/>	<F_TEXT/></PropDesc></FnAnno>");
+
+                                                break;
+
+                                            case "StickyNote":
+                                                lst.Add(@"<FnAnno>	<PropDesc F_ANNOTATEDID='##' F_CLASSID='{5CF11941-018F-11D0-A87A-00A0246922A5}' F_ID='##' F_CREATOR='" + Convert.ToString((dtAnnotationInfo.Rows[annoCnt]["F_CREATOR"])) + "' F_CLASSNAME='StickyNote' F_ENTRYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ENTRYDATE"]) + "' F_FORECOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FORECOLOR"]) + "' F_HEIGHT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HEIGHT"]) + "' F_LEFT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LEFT"]) + "' F_TOP='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TOP"]) + "'  F_MODIFYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MODIFYDATE"]) + "' F_MULTIPAGETIFFPAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MULTIPAGETIFFPAGENUMBER"]) + "' F_PAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_PAGENUMBER"]) + "' >		<F_CUSTOM_BYTES/>		<F_POINTS/>		<F_TEXT Encoding='unicode'>" + ConvertStringToHex(Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TEXT"])) + "</F_TEXT>	</PropDesc></FnAnno>");
+                                                break;
+
+                                            case "Stamp":
+                                                //Check with rotation
+                                                lst.Add(@"<FnAnno>	<PropDesc F_ANNOTATEDID='##' F_CLASSID='{5CF11941-018F-11D0-A87A-00A0246922A5}' F_ID='##' F_CREATOR='" + Convert.ToString((dtAnnotationInfo.Rows[annoCnt]["F_CREATOR"])) + "' F_BACKCOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BACKCOLOR"]) + "' F_BORDER_BACKMODE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_BACKMODE"]) + "' F_BORDER_COLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_COLOR"]) + "' F_BORDER_STYLE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_STYLE"]) + "' F_BORDER_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_BORDER_WIDTH"]) + "'  F_CLASSNAME='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_CLASSNAME"]) + "'  F_ENTRYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ENTRYDATE"]) + "' F_FONT_BOLD='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_BOLD"]) + "' F_FONT_ITALIC='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_ITALIC"]) + "' F_FONT_NAME='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_NAME"]) + "' F_FONT_SIZE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_SIZE"]) + "' F_FONT_STRIKETHROUGH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_STRIKETHROUGH"]) + "' F_FONT_UNDERLINE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FONT_UNDERLINE"]) + "' F_FORECOLOR='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_FORECOLOR"]) + "' F_HASBORDER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HASBORDER"]) + "' F_HEIGHT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_HEIGHT"]) + "' F_LEFT='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_LEFT"]) + "' F_MODIFYDATE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MODIFYDATE"]) + "' F_MULTIPAGETIFFPAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_MULTIPAGETIFFPAGENUMBER"]) + "' F_ORDINAL='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ORDINAL"]) + "' F_PAGENUMBER='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_PAGENUMBER"]) + "' F_ROTATION='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_ROTATION"]) + "'  F_TEXT_BACKMODE='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TEXT_BACKMODE"]) + "' F_TOP='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TOP"]) + "' F_WIDTH='" + Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_WIDTH"]) + "'>		<F_CUSTOM_BYTES/>		<F_POINTS/>		<F_TEXT Encoding='unicode'>" + ConvertStringToHex(Convert.ToString(dtAnnotationInfo.Rows[annoCnt]["F_TEXT"])) + "</F_TEXT>	</PropDesc></FnAnno>");
+                                                break;
+
+                                            default:
+                                                break;
+                                        }
+
+                                        sbAnno.Clear();
+                                        sbAnno = null;
+                                    }
+
+                          
+                                    for (int cnt = 0; cnt < lst.Count; cnt++)
+                                    {
+                                        //if condition
+
+                                        //   bool result = fnLogon(objMonitorBusinessObjects.DESTINMTMOMURL, objMonitorBusinessObjects.DESTUNAME, objMonitorBusinessObjects.DESTPASSWORD, objMonitorBusinessObjects.DESTOBJSTORE);
+
+                                     
+                                        int elementSequenceNumber = (int)((IContentElement)docContentList[k-1]).ElementSequenceNumber;
+
+                                        // Create the annotation.
+                                        IAnnotation annObject = Factory.Annotation.CreateInstance(FileNetController.ISTOP8objCEOS, "Annotation");
+
+                                        // Set the Document object to which the annotation applies on the annotation.
+                                        annObject.AnnotatedObject = doc;
+                                        //IContentElementList annelements = doc.ContentElements;
+
+                                        //IContentTransfer element1 = (IContentTransfer)annelements[k];
+                                      //  annObject.AnnotatedContentElement = k;
+                                      
+                                        // Specify the document's ContentElement to which the annotation applies.
+                                        // The ContentElement is identified by its element sequence number.
+                                        annObject.AnnotatedContentElement = k;
+
+                                        // Set annotation's DescriptiveText property.
+                                        annObject.DescriptiveText = "Annotation applied to the document's " + elementSequenceNumber + " content element.";
+                                        annObject.MimeType = GetMimeType("annotations.xml");
+                                        annObject.Save(RefreshMode.REFRESH);
+                                        FileNet.Api.Util.Id anId = new FileNet.Api.Util.Id(annObject.Id.ToString());
+
+                                        byte[] data = Encoding.ASCII.GetBytes(lst[cnt].Replace("##", Convert.ToString(anId)));
+                                        MemoryStream stm = new MemoryStream(data, 0, data.Length);
+                                        // Create ContentTransfer and ContentElementList objects for the annotation.
+                                        IContentTransfer ctObject = Factory.ContentTransfer.CreateInstance();
+                                        IContentElementList annContentList = Factory.ContentTransfer.CreateList();
+                                        ctObject.SetCaptureSource(stm);
+
+                                        // Add ContentTransfer object to list and set the list on the annotation.
+                                        annContentList.Add(ctObject);
+                                        annObject.ContentElements = annContentList;
+                                        annObject.MimeType = GetMimeType("annotations.xml");
+                                        annObject.Save(RefreshMode.REFRESH);
+                        
+                                    
+                                        //objMonitorDataAccess.UPdateAnnotations(objMonitorBusinessObjects.ORACLETEMP, "Annotations Added Succesfully" + dtAnnotationInfo.Rows.Count, dRow["F_DOCNUMBER"].ToString());
+                                    }
+                                 
+                                    UploadImageToFn = true;
+                                    //DocFile.Close();
+
+                                }
+                            }
+                            return UploadImageToFn;
+                        }
+
+
+
+
+                        catch (Exception ex)
+                        {
+                            MonitorBusinessObjects.ErrorInfo = ex.Message;
+                            LogInfo.RegisterLogInfo("Error Commiting the Document FileName :" + ex.Message, "UploadImagetoFn", "MonitorBusinessLogic", 1);
+                            return false;
+                        }
+                    }
+
+                    catch (Exception ex)
+                    {
+                        MonitorBusinessObjects.ErrorInfo = ex.Message;
+                        LogInfo.RegisterLogInfo("Error :" + ex.Message, "UploadImagetoFn", "MonitorBusinessLogic", 1);
+
+                        return false;
+                    }
+
+                }
+
+                else
+                {
+                    LogInfo.RegisterLogInfo("Filenet login fail", "UploadImagetoFn", "MonitorBusinessLogic", 1);
+
+                    return false;
+
+                }
+
+            }
+        }
+
+        public static double writeContent(Stream stream, String filename)
+        {
+            byte[] buffer = new byte[4096];
+            int bufferSize;
+            double size = 0;
+            // Open a binary writer for the stream
+            BinaryWriter writer = new BinaryWriter(
+            File.Open(filename, FileMode.Create));
+            // Write the content
+            while ((bufferSize = stream.Read(buffer, 0, buffer.Length)) != 0)
+            {
+                size += bufferSize;
+                writer.Write(buffer, 0, bufferSize);
+            }
+            // Close the streams
+            writer.Close();
+            stream.Close();
+            return size;
+        }
+     
+        /// <summary>
+        /// Creating Documents
+        /// </summary>
+        /// <param name="filePath"></param>
+        /// <param name="os"></param>
+        /// <param name="classID"></param>
+        /// <param name="dtMetaData"></param>
+        /// <param name="BatchUniqueID"></param>
+        /// <param name="dRow"></param>
+        public bool CreateDocument(List<string> filePath, IObjectStore os, string classID, DataTable dtMetaData, string BatchUniqueID, DataRow dRow, string GUID, MonitorBusinessObjects objMonitorBusinessObjects)
+        {
+            bool CreateDocument = false;
+            try
+            {
+
+                IDocument doc = Factory.Document.CreateInstance(os, classID,new Id(objMonitorBusinessObjects.Docguid));
+                //doc.Properties["ID"] = GUID;
+                
+                doc.Properties["DocumentTitle"] = "MITS";
+
+                //doc.Properties["BBID"] = BatchUniqueID;
+                //doc.Properties["DDID"] = Convert.ToString(dRow["DOC_UNI_ID"]);
+
+                // MAP PROPERTIES
+                for (int i = 0; i < dtMetaData.Rows.Count; i++)
+                {
+                    // Fem Prop name should not be empty which means it should be mapped 
+                    //in template designer screen
+                    if (Convert.ToString(dtMetaData.Rows[i]["FEMPropName"]) != "")
+                    {
+
+                       
+                        try
+                        {
+                           // doc.Properties[Convert.ToString(dtMetaData.Rows[i]["FEMPropName"])] = dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])];
+                            switch (Convert.ToString(dtMetaData.Rows[i]["FEMPropDataType"]))
+                            {
+                                case "BINARY":
+                                    try
+                                    {
+                                        doc.Properties[Convert.ToString(dtMetaData.Rows[i]["FEMPropName"])] = dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])];
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        MonitorBusinessObjects.ErrorInfo = ex.Message;
+                                        LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateDocument", "MonitorBusinessLogic", 1);
+                                    }
+                                    break;
+                                case "BOOLEAN":
+                                    try
+                                    {
+                                        doc.Properties[Convert.ToString(dtMetaData.Rows[i]["FEMPropName"])] = Convert.ToBoolean(dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])]);
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        MonitorBusinessObjects.ErrorInfo = ex.Message;
+                                        LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateDocument", "MonitorBusinessLogic", 1);
+                                    }
+
+
+                                    break;
+
+                                case "DATE":
+                                    try
+
+                                    {
+                                        if (Convert.ToString(dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])])!="")
+                                        {
+                                         //   if (Convert.ToString(dtMetaData.Rows[i]["FEMPropName"]) == "F_ENTRYDATE")
+                                          //  {
+                                                DataTable dt = objMonitorDataAccess.GetRecordSet(objMonitorBusinessObjects.ConvertDateQuery.Replace("F_ENTRYDATE", Convert.ToString(dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])])), objMonitorBusinessObjects.ORACLETEMP, false);
+                                                doc.Properties[Convert.ToString(dtMetaData.Rows[i]["FEMPropName"])] = Convert.ToDateTime(dt.Rows[0].ItemArray[0].ToString());
+                                            //    break;
+                                          //  }
+
+                                          //  doc.Properties[Convert.ToString(dtMetaData.Rows[i]["FEMPropName"])] = Convert.ToDateTime(dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])]);
+                                        }
+                                        
+                                       // DataTable dt = objMonitorDataAccess.GetRecordSet(objMonitorBusinessObjects.ConvertDateQuery.Replace("F_ENTRYDATE", Convert.ToString(dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])])), objMonitorBusinessObjects.ORACLETEMP, false);
+
+                                        
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        MonitorBusinessObjects.ErrorInfo = ex.Message;
+                                        LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateDocument", "MonitorBusinessLogic", 1);
+                                    }
+                                    break;
+                              
+                                case "DOUBLE":
+                                    try
+                                    {
+                                        doc.Properties[Convert.ToString(dtMetaData.Rows[i]["FEMPropName"])] = Convert.ToDouble(dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])]);
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        MonitorBusinessObjects.ErrorInfo = ex.Message;
+                                        LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateDocument", "MonitorBusinessLogic", 1);
+                                    }
+                                    break;
+
+                                case "FLOAT":
+                                    try
+                                    {
+                                        doc.Properties[Convert.ToString(dtMetaData.Rows[i]["FEMPropName"])] = Convert.ToDouble((dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])]));
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        MonitorBusinessObjects.ErrorInfo = ex.Message;
+                                        LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateDocument", "MonitorBusinessLogic", 1);
+                                    }
+                                    break;
+
+                                case "GUID":
+
+                                    try
+                                    {
+                                        doc.Properties[Convert.ToString(dtMetaData.Rows[i]["FEMPropName"])] = (dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])]);
+                                    }
+                                    catch (Exception ex)
+                                    {
+
+                                        MonitorBusinessObjects.ErrorInfo = ex.Message;
+                                        LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateDocument", "MonitorBusinessLogic", 1);
+                                    }
+                                    
+
+                                    break;
+
+                                case "INTEGER":
+                                    try
+                                    {
+
+                                        if (Convert.ToString( dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])])!="")
+                                        {
+                                            doc.Properties[Convert.ToString(dtMetaData.Rows[i]["FEMPropName"])] = Convert.ToInt32(dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])]);
+                                        }
+                                        
+                                    }
+
+                                    catch (Exception ex)
+                                    {
+                                        MonitorBusinessObjects.ErrorInfo = ex.Message;
+                                        LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateDocument", "MonitorBusinessLogic", 1);
+                                    }
+
+                                    break;
+                                case "LONG":
+                                    try
+                                    {
+                                        doc.Properties[Convert.ToString(dtMetaData.Rows[i]["FEMPropName"])] = Convert.ToInt32(dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])]);
+                                    }
+
+                                    catch (Exception ex)
+                                    {
+                                        MonitorBusinessObjects.ErrorInfo = ex.Message;
+                                        LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateDocument", "MonitorBusinessLogic", 1);
+                                    }
+
+                                    break;
+                                case "OBJECT":
+                                    try
+                                    {
+                                        doc.Properties[Convert.ToString(dtMetaData.Rows[i]["FEMPropName"])] = (object)(dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])]);
+                                    }
+
+                                    catch (Exception ex)
+                                    {
+                                        LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateDocument", "MonitorBusinessLogic", 1);
+                                    }
+
+                                    break;
+                                case "STRING":
+                                    try
+                                    {
+                                        doc.Properties[Convert.ToString(dtMetaData.Rows[i]["FEMPropName"])] = Convert.ToString(dRow[Convert.ToString(dtMetaData.Rows[i]["ISSymbolicName"])]);
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        MonitorBusinessObjects.ErrorInfo = ex.Message;
+                                        LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateDocument", "MonitorBusinessLogic", 1);
+                                    }
+
+                                    break;
+                                default:
+                                    break;
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            MonitorBusinessObjects.ErrorInfo = ex.Message;
+                            LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateDocument", "MonitorBusinessLogic", 1);
+                          
+                        }
+
+                    }
+                }
+
+                if (Convert.ToString( doc.Properties["DocumentTitle"])=="" ||Convert.ToString( doc.Properties["DocumentTitle"])=="MITS")
+                {
+                    doc.Properties["DocumentTitle"] = Convert.ToString(dRow[ConfigurationSettings.AppSettings["DOCID"]]);
+                }
+             
+                doc.Checkin(AutoClassify.DO_NOT_AUTO_CLASSIFY, CheckinType.MAJOR_VERSION);
+
+              //  if (filePath.Count > 1)
+                {
+                    IContentElementList cel = CreateContentElementList(filePath);
+                    doc.ContentElements = cel;
+                }
+                //else
+                //{
+                //    IContentElementList cel = CreateContentElementList(filePath);
+                //    doc.ContentElements = cel;
+                //    doc.MimeType = GetMimeType(filePath[0]);
+                //}
+               
+            //  doc.MimeType=""
+
+               
+                //Convert.ToString(ConfigurationSettings.AppSettings["OraTestDB"]); 
+                
+                doc.Save(RefreshMode.REFRESH);
+                
+      // string documentclass=doc.GetClassName();
+        
+                //doc.Name.ToString();
+                CreateDocument = true;
+                return CreateDocument;
+
+                //status updated migrated
+                //return doc;
+            }
+            catch (Exception ex)
+            {
+                MonitorBusinessObjects.ErrorInfo = ex.Message;
+                LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateDocument", "MonitorBusinessLogic", 1);
+
+             //   UpdateStatus(objMonitorBusinessObjects.ORACLETEMP, "Failed", Convert.ToString(dRow["F_DOCNUMBER"]), MonitorBusinessObjects.ErrorInfo);
+                return CreateDocument;
+               // throw;
+            }
+        
+        }
+        /// <summary>
+        /// Find File Types
+        /// </summary>
+        /// <param name="fileName"></param>
+        /// <returns></returns>
+        public static string FindFileType(string fileName)
+        {
+            try
+            {
+
+            FileInfo CurFInfo = new FileInfo(fileName);
+            if (CurFInfo.Extension.ToUpper() == ".PDF")
+            {
+                return "application/pdf";
+            }
+            else if (CurFInfo.Extension.ToUpper() == ".DOC" || CurFInfo.Extension.ToUpper() == ".DOCX")
+            {
+                return "application/msword";
+            }
+            else if (CurFInfo.Extension.ToUpper() == ".XLS" || CurFInfo.Extension.ToUpper() == ".XLSX")
+            {
+                return "application/vnd.ms-excel";
+            }
+            else if (CurFInfo.Extension.ToUpper() == ".TIF" || CurFInfo.Extension.ToUpper() == ".TIFF")
+            {
+                return "image/tiff";
+            }
+            else if (CurFInfo.Extension.ToUpper() == ".PPT" || CurFInfo.Extension.ToUpper() == ".PPTX" || CurFInfo.Extension.ToUpper() == ".PPS" || CurFInfo.Extension.ToUpper() == ".PPSX")
+            {
+                return "application/vnd.ms-powerpoint";
+            }
+            else if (CurFInfo.Extension.ToUpper() == ".MSG")
+            {
+                return "application/vnd.ms-outlook";
+            }
+            else if (CurFInfo.Extension.ToUpper() == ".TXT" || CurFInfo.Extension.ToUpper() == ".RPT" || CurFInfo.Extension.ToUpper() == ".AFI" || CurFInfo.Extension.ToUpper() == ".RPF" || CurFInfo.Extension.ToUpper() == ".RTF")
+            {
+                return "text/plain";
+            }
+            else if (CurFInfo.Extension.ToUpper() == ".HTML" || CurFInfo.Extension.ToUpper() == ".HTM")
+            {
+                return "text/html";
+            }
+            else if (CurFInfo.Extension.ToUpper() == ".JPG" || CurFInfo.Extension.ToUpper() == ".JPEG")
+            {
+                return "image/jpeg";
+            }
+            else if (CurFInfo.Extension.ToUpper() == ".BMP")
+            {
+                return "image/bmp";
+            }
+            else if (CurFInfo.Extension.ToUpper() == ".XML")
+            {
+                return "text/xml";
+            }
+            else if (CurFInfo.Extension.ToUpper() == ".GIF")
+            {
+                return "image/gif";
+            }
+            else if (CurFInfo.Extension.ToUpper() == ".PS")
+            {
+                return "application/postscript";
+            }
+
+
+            return GetMimeType(fileName);
+            }
+            catch (Exception ex)
+            {
+               
+                LogInfo.RegisterLogInfo("Error :"+ex.Message, "FindFileType", "MonitorBusinessLogic", 1);
+                return null;
+            }
+        }
+        /// <summary>
+        /// Get MimeType
+        /// </summary>
+        /// <param name="fileName"></param>
+        /// <returns></returns>
+
+        public static string GetMimeType(string fileName)
+        {
+            string mimeType = "";
+            string sExt;
+            try
+            {
+                sExt = Path.GetExtension(fileName).ToLower();
+                RegistryKey regkey = Registry.ClassesRoot.OpenSubKey(sExt);
+                if ((regkey != null) && (regkey.GetValue("Content Type") != null))
+                {
+                    mimeType = regkey.GetValue("Content Type").ToString();
+                }
+            }
+            catch
+            {
+            }
+            if (mimeType == string.Empty)
+            {
+                return "application/octet-stream";
+            }
+            else
+            {
+                return mimeType;
+            }
+
+        }
+        /// <summary>
+        /// FetchResultRowSet
+        /// </summary>
+        /// <param name="select"></param>
+        /// <param name="from"></param>
+        /// <param name="where"></param>
+        /// <param name="os"></param>
+        /// <param name="rows"></param>
+        /// <returns></returns>
+        public static IRepositoryRowSet FetchResultRowSet(String select, String from, String where, IObjectStore os, int rows)
+        {
+            try
+            {
+                SearchSQL sq = new SearchSQL();
+                SearchScope ss = new SearchScope(os);
+                sq.SetSelectList(select);
+                sq.SetFromClauseInitialValue(from, null, false);
+                if (!(where.Equals("")))
+                    sq.SetWhereClause(where);
+                if (!(rows == 0))
+
+                    sq.SetMaxRecords(rows);
+                IRepositoryRowSet rrs = ss.FetchRows(sq, null, null, null);
+
+                return rrs;
+            }
+            catch (Exception ex)
+            {
+                LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateContentElementList", "MonitorBusinessLogic", 1);
+                return null;
+                // throw;
+            }
+        }
+        /// <summary>
+        /// GetRowPropertiesNameandValues
+        /// </summary>
+        /// <param name="ie"></param>
+        /// <returns></returns>
+        public static DataTable GetRowPropertiesNameandValues(IEnumerator ie)
+        {
+            try
+            {
+                DataTable dt = new DataTable();
+                List<string> lst = new List<string>();//,"DateCreated"
+
+                lst.Add("ID");
+              //  lst.Add("DDID");
+
+                ArrayList names = new ArrayList();
+                ArrayList value = new ArrayList();
+                bool firstTime = true;
+
+                // loop for many rows
+                while (ie.MoveNext())
+                {
+                    IRepositoryRow rr = (IRepositoryRow)ie.Current;
+                    IProperties prop = rr.Properties;
+                    IEnumerator ie1 = prop.GetEnumerator();
+                    while (ie1.MoveNext())
+                    {
+
+                        IProperty p = (IProperty)ie1.Current;
+
+                        String name = p.GetPropertyName().ToUpper();
+
+                        if (lst.Contains(name))
+                        {
+                            if (firstTime)
+                            {
+                                // create Columns
+                                DataColumn col = new DataColumn(Convert.ToString(name));
+                                col.DataType = typeof(string);
+                                dt.Columns.Add(col);
+                                names.Add(name);
+                            }
+
+                            value.Add(p.GetObjectValue());
+                        }
+
+                    }
+
+                    firstTime = false;
+                    // create rows data
+                    row = dt.NewRow();
+                    for (int i = 0; i < value.Count; i++)
+                    {
+                        row[i] = value[i];
+                    }
+                    dt.Rows.Add(row);
+                    value.Clear();
+                }
+                for (int i = 0; i < dt.Rows.Count; i++)
+                {
+                    for (int j = 0; j < dt.Columns.Count; j++)
+                    {
+
+                        string a = dt.Rows[i][j] + ",";
+                    }
+                    // sqlcommd
+                }
+                return dt;
+            }
+            catch (Exception ex)
+            {
+                LogInfo.RegisterLogInfo("Error :" + ex.Message, "GetRowPropertiesNameandValues", "MonitorBusinessLogic", 1);
+                return null;
+                // throw;
+            }
+
+        }
+        /// <summary>
+        /// Converting string to Hex
+        /// </summary>
+        /// <param name="asciiString"></param>
+        /// <returns></returns>
+        public static string ConvertStringToHex(string asciiString)
+        {
+            try
+            {
+                StringBuilder sbString = new StringBuilder();
+
+                foreach (char c in asciiString)
+                {
+                    int tmp = c;
+                    sbString.Append("00" + String.Format("{0:x2}", (uint)System.Convert.ToUInt32(tmp.ToString())));
+                }
+                return Convert.ToString(sbString).ToUpper();
+            }
+            catch (Exception ex)
+            {
+                LogInfo.RegisterLogInfo("Error :" + ex.Message, "ConvertStringToHex", "MonitorBusinessLogic", 1);
+                return "";
+
+            }
+
+        }
+        /// <summary>
+        /// CreateContentElementList
+        /// </summary>
+        /// <param name="filePath"></param>
+        /// <returns></returns>
+        public static IContentElementList CreateContentElementList(List<string> fpath)
+        {
+            try
+            {
+
+                IContentElementList cel = null;
+
+                cel = Factory.ContentElement.CreateList();
+
+             //   string fileName = "";
+
+            //    string[] data = Directory.GetFiles(fpath);
+                //data.Where(s => s.StartsWith(""));
+
+              //  data.Where(s => s.StartsWith(docnumber));
+
+
+                foreach (string item in fpath)
+                {
+                    IContentTransfer ct = CreateContentTransfer(item);
+                    
+                    // IContentTransfer ct1 = CreateContentTransfer(@"D:\PRCReport\Extract\117341_1.TIF");
+                    cel.Add(ct);
+                }
+    
+                           
+               
+             //  cel.Add(ct1);
+                return cel;
+            }
+            catch (Exception ex)
+            {
+                LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateContentElementList", "MonitorBusinessLogic", 1);
+                return null;
+                //throw;
+            }
+        }
+        /// <summary>
+        /// CreateContentTransfer
+        /// </summary>
+        /// <param name="filePath"></param>
+        /// <returns></returns>
+        public static IContentTransfer CreateContentTransfer(string filePath)
+        {
+            try
+            {
+                IContentTransfer ct = null;
+
+                byte[] contentBytes = ReadContentFromFile(filePath);
+                if (contentBytes != null)
+                {
+                    ct = Factory.ContentTransfer.CreateInstance();
+                    Stream s = new MemoryStream(contentBytes);
+                    ct.SetCaptureSource(s);
+                    ct.ContentType = FindFileType(filePath);  //GetMimeType(Path.GetFileName(filePath));
+                    ct.RetrievalName = Path.GetFileName(filePath);
+                }
+
+                return ct;
+            }
+            catch (Exception ex)
+            {
+                LogInfo.RegisterLogInfo("Error :" + ex.Message, "CreateContentTransfer", "MonitorBusinessLogic", 1);
+                return null;
+                //throw;
+            }
+
+        }
+        /// <summary>
+        /// ReadContentFromFile
+        /// </summary>
+        /// <param name="filePath"></param>
+        /// <returns></returns>
+        public static byte[] ReadContentFromFile(string filePath)
+        {
+            try
+            {
+                return File.ReadAllBytes(filePath);
+            }
+            catch (Exception ex)
+            {
+                LogInfo.RegisterLogInfo("Error :" + ex.Message, "GetDirectoryName", "MonitorBusinessLogic", 1);
+                return null;
+                //throw;
+            }
+
+
+        }
+        /// <summary>
+        /// FEM Login
+        /// </summary>
+        /// <param name="uri"></param>
+        /// <param name="username"></param>
+        /// <param name="pwd"></param>
+        /// <param name="osname"></param>
+        /// <returns></returns>
+        public bool fnLogon(string uri, string username, string pwd, string osname)
+        {
+            return objFileNetController.fnLogon(uri, username, pwd, osname);
+        }
+
+
+        public bool fnLogonold(string uri, string username, string pwd, string osname)
+        {
+            return objFileNetController.fnLogonOld(uri, username, pwd, osname);
+        }
+
+        
+
+
+
+    }
+}
